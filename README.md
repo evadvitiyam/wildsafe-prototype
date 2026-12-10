@@ -90,8 +90,8 @@ consistently.
   location — there is no real AI model connected; it demonstrates what the
   UX/flow would look like.
 
-## What to say if asked "is this a real working app?"
-No — it's a front-end prototype with realistic sample data and simulated
+
+It's a front-end prototype with realistic sample data and simulated
 interactions (GPS, AI detection, navigation) built to demonstrate the UX.
 There's no backend, no real map data, no real sensors or AI — those would
 be the next phase of development.
