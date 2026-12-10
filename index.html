@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WildSafe — Smart Wildlife Road Warning System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div id="app">
+
+  <!-- RAIL NAV -->
+  <nav class="rail">
+    <div class="rail__logo" id="ic-logo"></div>
+    <div class="rail__nav">
+      <button class="rail__btn active" data-view="home" id="navHome"><span>Home</span></button>
+      <button class="rail__btn" data-view="crossings" id="navCrossings"><span>Crossings</span></button>
+      <button class="rail__btn" data-view="safety" id="navSafety"><span>Safety Hub</span></button>
+      <button class="rail__btn" data-view="settings" id="navSettings"><span>Settings</span></button>
+    </div>
+  </nav>
+
+  <main class="views">
+
+    <!-- ============ HOME / MAP VIEW ============ -->
+    <section class="view active" id="view-home">
+      <div class="map-wrap">
+        <svg class="map-svg" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" id="mapSvg">
+          <defs>
+            <radialGradient id="zoneGrad" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#3FA66B" stop-opacity="0.16"/>
+              <stop offset="100%" stop-color="#3FA66B" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <!-- forest zones -->
+          <circle class="zone-blob" cx="230" cy="330" r="180" fill="url(#zoneGrad)"></circle>
+          <circle class="zone-blob" cx="640" cy="230" r="220" fill="url(#zoneGrad)"></circle>
+          <circle class="zone-blob" cx="880" cy="520" r="200" fill="url(#zoneGrad)"></circle>
+          <circle class="zone-blob" cx="420" cy="600" r="170" fill="url(#zoneGrad)"></circle>
+
+          <!-- national park boundaries -->
+          <path class="park-boundary" d="M60,260 C150,190 320,190 380,270 C440,350 380,440 260,450 C140,460 40,380 60,260 Z"></path>
+          <path class="park-boundary" d="M700,420 C820,380 940,420 970,510 C1000,600 920,660 800,650 C690,640 640,500 700,420 Z"></path>
+
+          <!-- wildlife corridor overlays, following the route -->
+          <path class="corridor-band" d="M60,700 C220,620 260,460 210,340 C160,220 320,150 420,180 C560,220 560,120 700,110 C880,95 900,240 860,330"></path>
+          <path class="corridor-band" d="M860,330 C820,420 960,440 1020,540 C1070,620 1120,650 1150,730"></path>
+
+          <!-- rivers -->
+          <path class="river-path" d="M0,180 C120,210 180,160 260,190 C360,225 420,320 380,420 C340,520 420,560 520,600"></path>
+          <path class="river-path-hi" d="M0,180 C120,210 180,160 260,190 C360,225 420,320 380,420 C340,520 420,560 520,600"></path>
+
+          <!-- roads -->
+          <path class="road-main" d="M60,700 C220,620 260,460 210,340 C160,220 320,150 420,180 C560,220 560,120 700,110 C880,95 900,240 860,330 C820,420 960,440 1020,540 C1070,620 1120,650 1150,730"></path>
+          <path class="road-line" d="M60,700 C220,620 260,460 210,340 C160,220 320,150 420,180 C560,220 560,120 700,110 C880,95 900,240 860,330 C820,420 960,440 1020,540 C1070,620 1120,650 1150,730"></path>
+          <path class="road-side" d="M700,110 C760,180 760,300 640,360 C520,420 520,520 620,600"></path>
+          <path class="route-path" id="routePath" d="M0,0"></path>
+
+          <!-- highway labels -->
+          <text class="hwy-label" x="150" y="655" transform="rotate(-32 150 655)">NH 44</text>
+          <text class="hwy-label" x="500" y="150">NH 44</text>
+          <text class="hwy-label" x="560" y="255" transform="rotate(58 560 255)">SH 17</text>
+          <text class="hwy-label" x="950" y="470" transform="rotate(50 950 470)">NH 212</text>
+        </svg>
+
+        <!-- GPS "you are here" indicator -->
+        <div class="gps-dot" id="gpsDot"><div class="gps-dot__core"></div></div>
+      </div>
+
+      <!-- TOP BAR -->
+      <div class="topbar">
+        <div class="searchwrap">
+          <div class="searchbar glass">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+            <input type="text" id="searchInput" placeholder="Search destination, corridor or park…" autocomplete="off">
+          </div>
+          <div class="suggestlist glass" id="suggestList"></div>
+        </div>
+        <button class="top-right-btn glass" id="reportQuickBtn" title="Report a hazard">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        </button>
+      </div>
+
+      <!-- ROUTE PREVIEW — shown once a destination is chosen, before navigation begins -->
+      <div class="route-summary glass" id="routePreview">
+        <div class="rs-title">Route found</div>
+        <div class="rs-row"><span class="muted">Distance</span><span class="mono" id="rpDist">—</span></div>
+        <div class="rs-row"><span class="muted">ETA</span><span class="mono" id="rpEta">—</span></div>
+        <button class="btn btn-primary" id="startNavBtn" style="width:100%; margin-top:12px;">Start navigation</button>
+      </div>
+
+      <!-- MAP CONTROLS: compass + recenter -->
+      <div class="map-controls">
+        <button class="map-ctrl-btn glass" id="compassBtn" title="Compass"><svg id="compassIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polygon points="16 8 14 14 8 16 10 10 16 8" fill="currentColor" fill-opacity="0.15"/></svg></button>
+        <button class="map-ctrl-btn glass" id="recenterBtn" title="Recenter on my location"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
+      </div>
+
+      <!-- SPEED INDICATOR -->
+      <div class="speed-indicator" id="speedIndicator">
+        <span class="num" id="speedVal">0</span>
+        <span class="unit">km/h</span>
+      </div>
+
+      <!-- MARKER POPOVER (unchanged interaction: marker → popup → bottom card → details) -->
+      <div class="marker-popover glass" id="markerPopover"></div>
+
+      <!-- NEXT SIGNBOARD CARD -->
+      <div class="next-card glass" id="nextCard"></div>
+
+      <!-- COLLAPSIBLE ROUTE BOTTOM SHEET — hidden until navigation starts -->
+      <div class="bottom-sheet glass" id="bottomSheet">
+        <div class="bs-handle"></div>
+        <span class="bs-chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg></span>
+        <div class="bs-collapsed" id="bsCollapsed">
+          <span class="eta" id="bsEta">—</span>
+          <span class="dot-sep"></span>
+          <span class="muted" id="bsDist">—</span>
+          <span class="dot-sep"></span>
+          <span class="muted" id="bsRoute">Fastest route</span>
+        </div>
+        <div class="bs-expanded" id="bsExpanded">
+          <div class="rs-row"><span class="muted">Distance remaining</span><span class="mono" id="rsDist">—</span></div>
+          <div class="rs-row"><span class="muted">ETA</span><span class="mono" id="rsEta">—</span></div>
+          <div class="rs-row"><span class="muted">Forest distance</span><span class="mono" id="rsForestDist">—</span></div>
+          <div class="rs-row"><span class="muted">Smart signboards</span><span class="mono" id="rsBoardCount">—</span></div>
+          <div class="rs-row"><span class="muted">Estimated wildlife delay</span><span class="mono" id="rsDelay">—</span></div>
+          <div class="rs-row"><span class="muted">Recommended route</span><span class="mono" id="rsRoute">—</span></div>
+          <div class="rs-badges">
+            <div class="rs-badge status-safe" id="rsSafe">0</div>
+            <div class="rs-badge status-warn" id="rsWarn">0</div>
+            <div class="rs-badge status-danger" id="rsDanger">0</div>
+          </div>
+          <button class="btn btn-ghost" id="endNavBtn" style="width:100%; margin-top:12px;">End navigation</button>
+        </div>
+      </div>
+
+      <!-- LEGEND -->
+      <div class="legend glass">
+        <div class="legend-item"><span class="legend-dot" style="background:var(--safe)"></span>Safe</div>
+        <div class="legend-item"><span class="legend-dot" style="background:var(--warn)"></span>Slow down</div>
+        <div class="legend-item"><span class="legend-dot" style="background:var(--danger)"></span>Active crossing</div>
+      </div>
+    </section>
+
+    <!-- ============ CROSSINGS LIST VIEW ============ -->
+    <section class="view" id="view-crossings">
+      <div class="page">
+        <div class="page-header">
+          <div>
+            <div class="eyebrow">Live network</div>
+            <h1>All smart signboards</h1>
+            <p>Every AI-monitored crossing point currently online, ranked by activity.</p>
+          </div>
+        </div>
+        <div id="crossingsList"></div>
+      </div>
+    </section>
+
+    <!-- ============ DETAILS VIEW ============ -->
+    <section class="view" id="view-details">
+      <div id="detailsContent"></div>
+    </section>
+
+    <!-- ============ SAFETY HUB VIEW ============ -->
+    <section class="view" id="view-safety">
+      <div class="page">
+        <div class="page-header">
+          <div>
+            <div class="eyebrow">Safety Hub</div>
+            <h1>Emergency &amp; hazard reporting</h1>
+            <p>Reach responders instantly, or report something drivers behind you should know about.</p>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-title" id="ic-title-phone-container"><span></span>Emergency contacts</div>
+          <div class="emg-grid">
+            <div class="card emg-card">
+              <div class="emg-icon" id="ic-emg-police"></div>
+              <div class="emg-name">Police Control Room</div>
+              <div class="emg-num">100 · toll-free</div>
+              <a class="btn btn-ghost" style="width:100%" href="tel:100">Call now</a>
+            </div>
+            <div class="card emg-card">
+              <div class="emg-icon" id="ic-emg-ambulance"></div>
+              <div class="emg-name">Ambulance</div>
+              <div class="emg-num">108 · toll-free</div>
+              <a class="btn btn-ghost" style="width:100%" href="tel:108">Call now</a>
+            </div>
+            <div class="card emg-card">
+              <div class="emg-icon" id="ic-emg-forest"></div>
+              <div class="emg-name">Forest Department</div>
+              <div class="emg-num">1926 · wildlife rescue</div>
+              <a class="btn btn-ghost" style="width:100%" href="tel:1926">Call now</a>
+            </div>
+            <div class="card emg-card">
+              <div class="emg-icon" id="ic-emg-highway"></div>
+              <div class="emg-name">Highway Patrol</div>
+              <div class="emg-num">1033 · toll-free</div>
+              <a class="btn btn-ghost" style="width:100%" href="tel:1033">Call now</a>
+            </div>
+          </div>
+          <div style="margin-top:14px;">
+            <button class="btn btn-primary" id="shareLocationBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20.42 4.58a2 2 0 0 0-2.83 0L4.58 17.59a2 2 0 0 0 0 2.83 2 2 0 0 0 2.83 0L20.42 7.4a2 2 0 0 0 0-2.82Z"/><path d="M15 6l3 3"/></svg>
+              Share live location with responders
+            </button>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>Report a hazard</div>
+          <div class="card" style="padding:24px;">
+            <div class="field">
+              <label>What are you reporting?</label>
+              <div class="hazard-grid" id="hazardGrid"></div>
+            </div>
+            <div class="field">
+              <label>Photo evidence</label>
+              <div class="dropzone" id="dropzone">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                <div style="font-size:13.5px;">Drag &amp; drop an image, or <span style="color:var(--accent-strong); font-weight:600;">browse files</span></div>
+                <div style="font-size:11.5px; color:var(--text-3); margin-top:4px;">JPG or PNG, up to 10MB</div>
+                <input type="file" id="fileInput" accept="image/*" style="display:none">
+              </div>
+              <div id="fileChips" style="margin-top:8px;"></div>
+              <div class="analyzing-row" id="analyzingRow" style="display:none;">
+                <span class="spinner"></span> Analyzing image with on-device AI…
+              </div>
+              <div class="card analysis-card" id="analysisCard">
+                <img class="analysis-thumb" id="analysisThumb" alt="Uploaded hazard preview">
+                <div class="analysis-body">
+                  <div class="analysis-row"><span class="muted">Detected hazard</span><span style="font-weight:600;" id="analysisHazard">—</span></div>
+                  <div class="analysis-row"><span class="muted">Detected location</span><span class="mono" id="analysisLocation">—</span></div>
+                  <div style="margin-top:6px;">
+                    <div class="analysis-row" style="padding-bottom:2px;"><span class="muted">AI confidence</span><span class="mono" id="analysisConfidence">—</span></div>
+                    <div class="confidence-bar"><div class="confidence-fill" id="analysisConfidenceBar" style="width:0%"></div></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="field">
+              <label>Location</label>
+              <div style="display:flex; gap:10px;">
+                <input class="field-input" id="gpsField" placeholder="Tap detect for GPS coordinates" readonly style="flex:1;">
+                <button class="btn btn-ghost" id="gpsBtn">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+                  Detect
+                </button>
+              </div>
+            </div>
+            <div class="field">
+              <label>Notes (optional)</label>
+              <textarea class="field-input" rows="3" placeholder="Anything else drivers should know…"></textarea>
+            </div>
+            <button class="btn btn-primary" id="submitReportBtn" style="width:100%;">Submit report</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ SETTINGS VIEW ============ -->
+    <section class="view" id="view-settings">
+      <div class="page">
+        <div class="page-header">
+          <div>
+            <div class="eyebrow">Preferences</div>
+            <h1>Settings</h1>
+            <p>Tune WildSafe for how and where you drive.</p>
+          </div>
+        </div>
+        <div id="settingsList"></div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<div id="toast-region"></div>
+
+<script src="js/icons.js"></script>
+<script src="js/data.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/map.js"></script>
+<script src="js/crossings.js"></script>
+<script src="js/details.js"></script>
+<script src="js/safety.js"></script>
+<script src="js/settings.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
